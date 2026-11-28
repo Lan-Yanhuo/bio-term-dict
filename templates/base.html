@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BioTermGraph{% endblock %} · 生物论文术语抽取与共现图谱</title>
+  {# 全部前端资源本地化（规格 P15：断网也能用） #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark app-navbar">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('upload.index') }}">
+      <span class="brand-mark">BTG</span>
+      <span class="brand-text">BioTermGraph</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain"
+            aria-controls="navMain" aria-expanded="false" aria-label="切换导航">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('upload.index') }}">上传论文</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('paper.history') }}">历史记录</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('search.search') }}">全站搜索</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="app-footer">
+  <div class="container d-flex flex-wrap justify-content-between gap-2">
+    <span>BioTermGraph · 生物论文术语抽取与共现图谱系统</span>
+    <span class="text-muted">Flask + SQLite + ECDICT + MeSH + pyvis</span>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

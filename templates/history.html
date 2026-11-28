@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}历史记录{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-1">历史记录</h1>
+    <div class="text-muted small">共 {{ total }} 篇论文，按上传时间倒序；失败的可重新处理。</div>
+  </div>
+  <form class="d-flex gap-2" method="get" action="{{ url_for('paper.history') }}" id="filterForm">
+    <select class="form-select form-select-sm" name="category" onchange="document.getElementById('filterForm').submit()">
+      <option value="">全部分类</option>
+      {% for item in categories %}
+      <option value="{{ item }}" {% if category == item %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('upload.index') }}">上传新论文</a>
+  </form>
+</div>
+
+{% if papers %}
+<div class="card app-card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th style="width: 34%;">标题</th>
+          <th style="width: 9%;">分类</th>
+          <th style="width: 7%;">术语数</th>
+          <th style="width: 12%;">状态</th>
+          <th style="width: 16%;">上传时间</th>
+          <th style="width: 22%;">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in papers %}
+        <tr>
+          <td><a href="{{ url_for('paper.detail', paper_id=item.id) }}">{{ item.title }}</a></td>
+          <td class="text-muted small">{{ item.category }}</td>
+          <td>{{ item.term_count }}</td>
+          <td>
+            {% if item.status == 'done' %}<span class="badge bg-success">已完成</span>
+            {% elif item.status == 'processing' %}<span class="badge bg-primary">处理中</span>
+            {% elif item.status == 'failed' %}<span class="badge bg-danger" title="{{ item.error_message }}">处理失败</span>
+            {% else %}<span class="badge bg-secondary">等待处理</span>{% endif %}
+          </td>
+          <td class="text-muted small">{{ item.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            {% if item.status == 'done' %}
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('paper.detail', paper_id=item.id) }}">查看词典</a>
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('graph.paper_graph', paper_id=item.id) }}">查看图谱</a>
+            {% elif item.status == 'failed' %}
+              <button class="btn btn-sm btn-danger retry-btn" type="button"
+                      data-retry-url="{{ url_for('upload.api_retry', paper_id=item.id) }}">重新处理</button>
+            {% else %}
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('upload.progress', paper_id=item.id) }}">查看进度</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+  <div class="text-muted small">共 {{ total }} 篇 / 第 {{ pagination.page }} 页（共 {{ pagination.pages or 1 }} 页）</div>
+  <nav aria-label="分页">
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('paper.history', category=category or None, page=pagination.prev_num) }}">上一页</a>
+      </li>
+      <li class="page-item active"><span class="page-link">{{ pagination.page }} / {{ pagination.pages or 1 }}</span></li>
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('paper.history', category=category or None, page=pagination.next_num) }}">下一页</a>
+      </li>
+    </ul>
+  </nav>
+</div>
+{% else %}
+  <div class="alert alert-info">
+    {% if category %}该分类下还没有上传任何论文。{% else %}还没有上传任何论文，先上传一篇试试。{% endif %}
+    <a href="{{ url_for('upload.index') }}">去上传</a>
+  </div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('.retry-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      btn.textContent = '正在重新处理…';
+      fetch(btn.dataset.retryUrl, { method: 'POST', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.ok) { window.location.href = data.redirect; }
+          else { alert(data.error || '重新处理失败'); btn.disabled = false; btn.textContent = '重新处理'; }
+        })
+        .catch(function () { alert('网络错误，请刷新后重试'); btn.disabled = false; btn.textContent = '重新处理'; });
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}共现图谱 · {{ paper.title }}{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb mb-1">
+    <li class="breadcrumb-item"><a href="{{ url_for('paper.history') }}">历史记录</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('paper.detail', paper_id=paper.id) }}">{{ paper.title }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">共现图谱</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
+  <div>
+    <h1 class="h4 mb-1">{{ paper.title }}</h1>
+    <div class="text-muted small">
+      共现图谱 · 节点 {{ stats.node_count }} 个 · 连线 {{ stats.edge_count }} 条
+      {% if center %} · 当前中心：<b>{{ center.surface or center.word }}</b>{% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if center %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('graph.paper_graph', paper_id=paper.id) }}">返回全篇图谱</a>
+    {% endif %}
+    <a class="btn btn-outline-primary" href="{{ url_for('paper.detail', paper_id=paper.id) }}">返回词典页</a>
+  </div>
+</div>
+
+{% if not stats.enough %}
+  <div class="alert alert-warning mt-3">
+    本篇论文的术语共现关系过少，无法成图（可能文本过短）。当前共现边 {{ stats.edge_count }} 条，少于 5 条。
+  </div>
+{% else %}
+  <p class="text-muted small mb-2">节点大小＝出现次数，连线粗细＝同句出现次数。点击节点可下钻到该词的自我中心图。</p>
+  <iframe class="graph-frame" title="共现图谱" src="{{ fragment_url }}"></iframe>
+{% endif %}
+
+{% endblock %}

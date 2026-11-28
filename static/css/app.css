@@ -1,0 +1,130 @@
+/* 全局样式（C：前端）。配色贴合「学术阅读」气质：深海军蓝 + 米白底。 */
+
+:root {
+  --btg-navy: #1f3b57;
+  --btg-navy-soft: #2c5276;
+  --btg-ink: #22303d;
+  --btg-muted: #6b7c8d;
+  --btg-line: #dde5ee;
+  --btg-bg: #f5f7fa;
+  --btg-accent: #2f6f9f;
+}
+
+body {
+  background: var(--btg-bg);
+  color: var(--btg-ink);
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main { flex: 1 0 auto; }
+
+.app-navbar {
+  background: var(--btg-navy);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(31, 59, 87, 0.18);
+}
+.app-navbar .navbar-brand { font-weight: 650; letter-spacing: .01em; }
+.app-navbar .nav-link { color: rgba(255, 255, 255, 0.82); }
+.app-navbar .nav-link:hover { color: #fff; }
+.brand-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 12px; font-weight: 700; letter-spacing: .04em;
+}
+
+.app-footer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--btg-line);
+  background: #fff;
+  padding: 14px 0;
+  font-size: 13px;
+  color: var(--btg-muted);
+}
+
+.hero {
+  background: linear-gradient(135deg, #ffffff 0%, #eef3f8 100%);
+  border: 1px solid var(--btg-line);
+  border-radius: 14px;
+  padding: 26px 28px;
+}
+
+.app-card {
+  border: 1px solid var(--btg-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(31, 59, 87, 0.06);
+}
+.app-card .card-body { padding: 22px 24px; }
+
+.mini-card {
+  background: #fff;
+  border: 1px solid var(--btg-line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  font-size: 13px;
+  color: var(--btg-muted);
+}
+.mini-title { color: var(--btg-navy); font-weight: 650; margin-bottom: 6px; }
+
+/* ---------- 词典页 ---------- */
+.term-table thead th {
+  color: var(--btg-navy);
+  font-size: 13px;
+  font-weight: 650;
+  border-bottom: 2px solid var(--btg-line);
+  background: #fbfcfe;
+  white-space: nowrap;
+}
+.term-table td { font-size: 14px; }
+.term-table tbody tr:hover { background: #f7fafd; }
+.term-link { color: var(--btg-accent); font-weight: 600; text-decoration: none; }
+.term-link:hover { text-decoration: underline; }
+.definition-en { color: var(--btg-muted); font-size: 13px; }
+.context-cell {
+  color: var(--btg-muted);
+  font-size: 13px;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unlisted-block {
+  background: #fff;
+  border: 1px solid var(--btg-line);
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+.unlisted-block summary { cursor: pointer; color: var(--btg-navy); }
+
+/* ---------- 进度页 ---------- */
+.app-progress { height: 22px; border-radius: 10px; background: #e8eef5; }
+.app-progress .progress-bar { background: var(--btg-accent); font-size: 12px; }
+
+/* ---------- 图谱页 ---------- */
+.graph-frame {
+  width: 100%;
+  height: 70vh;
+  border: 1px solid var(--btg-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* ---------- 通用 ---------- */
+.btn-primary {
+  background: var(--btg-navy);
+  border-color: var(--btg-navy);
+}
+.btn-primary:hover, .btn-primary:focus { background: var(--btg-navy-soft); border-color: var(--btg-navy-soft); }
+.btn-outline-primary { color: var(--btg-navy); border-color: var(--btg-navy); }
+.btn-outline-primary:hover { background: var(--btg-navy); border-color: var(--btg-navy); }
+a { color: var(--btg-accent); }
+.breadcrumb { --bs-breadcrumb-divider: '/'; font-size: 13px; }
+.badge.text-bg-light { border: 1px solid var(--btg-line); }
+
+@media (max-width: 576px) {
+  .app-card .card-body { padding: 16px; }
+  .hero { padding: 20px; }
+}

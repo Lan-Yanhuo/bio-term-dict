@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}全站搜索{% endblock %}
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <h1 class="h4 mb-1">全站术语搜索</h1>
+    <div class="text-muted small mb-3">在全部处理完成的论文里按术语、中文释义、英文释义搜索，结果按出现次数排序。</div>
+
+    <form class="d-flex gap-2 mb-4" method="get" action="{{ url_for('search.search') }}" role="search">
+      <input class="form-control form-control-lg" type="search" name="q" value="{{ q }}"
+             placeholder="输入术语或释义关键词，例如：methylation、甲基化" autocomplete="off">
+      <button class="btn btn-primary btn-lg px-4" type="submit">搜索</button>
+    </form>
+
+    {% if q %}
+      <div class="text-muted small mb-2">共 {{ total }} 条结果{% if total %}（第 {{ page }} / {{ pages }} 页，每页 20 条）{% endif %}</div>
+
+      {% if rows %}
+      <div class="card app-card">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr><th style="width: 24%;">术语</th><th style="width: 30%;">所属论文</th><th style="width: 34%;">中文释义</th><th style="width: 12%;">次数</th></tr>
+            </thead>
+            <tbody>
+              {% for term, paper in rows %}
+              <tr>
+                <td><a href="{{ url_for('graph.term_graph', paper_id=paper.id, term_id=term.id) }}">{{ term.surface or term.word }}</a></td>
+                <td><a href="{{ url_for('paper.detail', paper_id=paper.id) }}">{{ paper.title }}</a></td>
+                <td>{{ term.definition_zh or '—' }}</td>
+                <td>{{ term.frequency }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% if pages > 1 %}
+      <nav class="mt-3" aria-label="分页">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('search.search', q=q, page=page-1) }}">上一页</a>
+          </li>
+          <li class="page-item active"><span class="page-link">{{ page }} / {{ pages }}</span></li>
+          <li class="page-item {% if page >= pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('search.search', q=q, page=page+1) }}">下一页</a>
+          </li>
+        </ul>
+      </nav>
+      {% endif %}
+
+      {% else %}
+      <div class="alert alert-info">
+        未找到与「{{ q }}」相关的术语。
+        {% if suggestions %}
+          <div class="mt-2">
+            您是不是想找：
+            {% for word in suggestions %}
+              <a class="badge text-bg-light text-decoration-none me-1" href="{{ url_for('search.search', q=word) }}">{{ word }}</a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    {% else %}
+      <div class="alert alert-light border">
+        输入关键词开始搜索。支持中文释义（如「甲基化」）、英文术语（如「methylation」）与部分匹配。
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

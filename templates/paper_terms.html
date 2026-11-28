@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}{{ paper.title }} · 术语词典{% endblock %}
+{% block head %}<meta name="csrf-token" content="">{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+  <div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="{{ url_for('paper.history') }}">历史记录</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ paper.title }}</li>
+      </ol>
+    </nav>
+    <h1 class="h4 mb-1">{{ paper.title }}</h1>
+    <div class="text-muted small d-flex flex-wrap align-items-center gap-2">
+      <span>{{ paper.uploaded_at.strftime('%Y-%m-%d %H:%M') }} 上传</span>
+      <span>·</span>
+      <span>分类：{{ paper.category }}</span>
+      <span>·</span>
+      <span>术语 {{ pagination.total }} 条</span>
+      {% if unlisted_count %}<span>· 未收录 {{ unlisted_count }} 条</span>{% endif %}
+      {% if paper.status == 'done' %}<span class="badge bg-success">已完成</span>
+      {% elif paper.status == 'processing' %}<span class="badge bg-primary">处理中</span>
+      {% elif paper.status == 'failed' %}<span class="badge bg-danger">处理失败</span>
+      {% else %}<span class="badge bg-secondary">等待处理</span>{% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('graph.paper_graph', paper_id=paper.id) }}">查看共现图谱</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('paper.history') }}">历史记录</a>
+  </div>
+</div>
+
+{% if paper.status != 'done' %}
+  <div class="alert alert-info">
+    论文仍在处理中（当前状态：{{ paper.status }}）。
+    {% if paper.status == 'failed' %}
+      处理失败：{{ paper.error_message }}。<a href="{{ url_for('upload.progress', paper_id=paper.id) }}">查看详情并重试</a>。
+    {% else %}
+      <a href="{{ url_for('upload.progress', paper_id=paper.id) }}">查看处理进度</a>。
+    {% endif %}
+  </div>
+{% elif pagination.total == 0 %}
+  <div class="alert alert-warning">
+    未识别到专业术语，可能是文本过短、PDF 抽取失败，或专业词表未命中所致。
+    {% if unlisted_count %}另有 {{ unlisted_count }} 条候选术语未查到中文释义，见页面底部。{% endif %}
+  </div>
+{% else %}
+  <div class="card app-card">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="input-group" style="max-width: 420px;">
+          <span class="input-group-text">过滤</span>
+          <input id="termSearch" class="form-control" type="search" autocomplete="off"
+                 placeholder="输入术语或中文/英文释义关键词" value="{{ q or '' }}"
+                 data-api-url="{{ url_for('paper.api_terms', paper_id=paper.id) }}"
+                 data-graph-base="{{ url_for('graph.paper_graph', paper_id=paper.id) }}">
+        </div>
+        <div class="btn-group" role="group" aria-label="排序">
+          <a class="btn btn-outline-secondary {% if sort == 'frequency' %}active{% endif %}"
+             href="{{ url_for('paper.detail', paper_id=paper.id, q=q or None, sort='frequency') }}">按次数↓</a>
+          <a class="btn btn-outline-secondary {% if sort == 'frequency_asc' %}active{% endif %}"
+             href="{{ url_for('paper.detail', paper_id=paper.id, q=q or None, sort='frequency_asc') }}">按次数↑</a>
+          <a class="btn btn-outline-secondary {% if sort == 'word' %}active{% endif %}"
+             href="{{ url_for('paper.detail', paper_id=paper.id, q=q or None, sort='word') }}">按字母</a>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle term-table mb-0" id="termTable">
+          <thead>
+            <tr>
+              <th style="width: 18%;">术语</th>
+              <th style="width: 18%;">中文释义</th>
+              <th style="width: 29%;">英文释义</th>
+              <th style="width: 7%;">次数</th>
+              <th style="width: 23%;">原句摘录</th>
+              <th style="width: 5%;">图谱</th>
+            </tr>
+          </thead>
+          <tbody id="termBody">
+            {% for term in terms %}
+            <tr>
+              <td><a class="term-link" href="{{ url_for('graph.term_graph', paper_id=paper.id, term_id=term.id) }}">{{ term.surface or term.word }}</a></td>
+              <td>{{ term.definition_zh or '—' }}</td>
+              <td class="definition-en">{{ term.definition_en or '—' }}</td>
+              <td class="fw-semibold">{{ term.frequency }}</td>
+              <td class="context-cell" title="{{ term.context_sentence }}">{{ term.context_sentence|truncate(120) }}</td>
+              <td><a class="btn btn-sm btn-outline-secondary"
+                     href="{{ url_for('graph.term_graph', paper_id=paper.id, term_id=term.id) }}">看图</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+        <div class="text-muted small" id="filterInfo">
+          共 {{ pagination.total }} 条 / 第 {{ page }} 页（每页 {{ pagination.per_page }} 条）
+        </div>
+        <nav aria-label="分页">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('paper.detail', paper_id=paper.id, page=page-1, q=q or None, sort=sort) }}">上一页</a>
+            </li>
+            <li class="page-item active"><span class="page-link">{{ page }} / {{ pagination.pages or 1 }}</span></li>
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('paper.detail', paper_id=paper.id, page=page+1, q=q or None, sort=sort) }}">下一页</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  {% if unlisted_count %}
+  <details class="unlisted-block mt-4">
+    <summary class="h6">未收录术语（{{ unlisted_count }} 条，ECDICT 未查到中文释义）</summary>
+    {% if show_unlisted %}
+    <div class="table-responsive mt-2">
+      <table class="table table-sm table-hover mb-0">
+        <thead><tr><th style="width: 60%;">术语</th><th>出现次数</th></tr></thead>
+        <tbody>
+          {% for term in unlisted %}
+          <tr><td>{{ term.surface or term.word }}</td><td>{{ term.frequency }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="mt-2 mb-0 small">
+      <a href="{{ url_for('paper.detail', paper_id=paper.id, unlisted=1, q=q or None, sort=sort) }}">展开查看（{{ unlisted_count }} 条）</a>
+    </p>
+    {% endif %}
+  </details>
+  {% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  window.TERMS_CFG = {
+    paperId: {{ paper.id }},
+    apiUrl: "{{ url_for('paper.api_terms', paper_id=paper.id) }}",
+    graphBase: "{{ url_for('graph.paper_graph', paper_id=paper.id) }}"
+  };
+</script>
+<script src="{{ url_for('static', filename='js/terms.js') }}"></script>
+{% endblock %}

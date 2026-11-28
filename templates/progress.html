@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}处理进度{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card app-card" id="progressCard"
+         data-paper-id="{{ paper.id }}"
+         data-status-url="{{ url_for('upload.api_status', paper_id=paper.id) }}"
+         data-detail-url="{{ url_for('paper.detail', paper_id=paper.id) }}"
+         data-retry-url="{{ url_for('upload.api_retry', paper_id=paper.id) }}"
+         data-initial-status="{{ paper.status }}"
+         data-initial-progress="{{ paper.progress }}">
+      <div class="card-body p-4">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('upload.index') }}">上传</a></li>
+            <li class="breadcrumb-item active" aria-current="page">处理进度</li>
+          </ol>
+        </nav>
+        <h1 class="h4 mb-3">{{ paper.title }}</h1>
+
+        <div class="d-flex justify-content-between small text-muted mb-1">
+          <span id="stageText">{{ paper.message or '准备处理' }}</span>
+          <span id="pctText">{{ paper.progress }}%</span>
+        </div>
+        <div class="progress app-progress mb-2" role="progressbar" aria-label="处理进度"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ paper.progress }}">
+          <div class="progress-bar progress-bar-striped progress-bar-animated"
+               id="progressBar" style="width: {{ paper.progress }}%">{{ paper.progress }}%</div>
+        </div>
+        <p class="text-muted small mb-0" id="messageText">{{ paper.message }}</p>
+
+        <div id="errorBox" class="alert alert-danger mt-3" hidden>
+          <strong>处理失败：</strong><span id="errorText"></span>
+          <div class="mt-2">
+            <button class="btn btn-sm btn-danger" id="retryBtn" type="button">重新处理</button>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('upload.index') }}">返回重新上传</a>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-4">
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('upload.index') }}">返回上传页</a>
+          <span class="text-muted small">处理完成后会自动跳转到词典页（0.5 秒）</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/progress.js') }}"></script>
+<script>initProgressPage(document.getElementById('progressCard'));</script>
+{% endblock %}
