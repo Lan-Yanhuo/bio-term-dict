@@ -1,5 +1,6 @@
 venv/
 env/
+.deps/
 
 __pycache__/
 *.py[cod]
@@ -7,8 +8,10 @@ __pycache__/
 
 .env
 instance/
-
 uploads/
+data/
 
 .vscode/
 .idea/
+
+*.log
