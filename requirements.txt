@@ -1,6 +1,11 @@
-Flask>=2.3
-Flask-SQLAlchemy>=3.0
-Flask-SocketIO>=5.3
-eventlet>=0.33
-networkx>=3.0
-pyvis>=0.3
+# BioTermGraph 依赖（V4 规格 §3.2，版本按规格钉死）
+# 注意：不要装 eventlet / gevent。Flask-SocketIO 用 threading 模式，
+# 装了 eventlet 反而会因为 monkey patch 在 Windows 上引发难查的崩溃。
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-SocketIO==5.3.6
+python-socketio==5.11.2
+networkx==3.2.1
+pyvis==0.3.2
+pypdf==4.2.0
+pdfplumber==0.11.0

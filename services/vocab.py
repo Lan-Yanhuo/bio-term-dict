@@ -104,6 +104,32 @@ class Vocab:
         """某个词是否在词表里（原样查，不做词形归并）。"""
         return (term or "").strip().lower() in self.terms
 
+    def iter_matches(self, atoms):
+        """在原子词序列上做最长优先匹配，返回 [(start, count, term)]。
+
+        与 match() 的区别：这里不只要术语串，还要「命中跨了哪几个原子词」，
+        A 的 term_extractor 靠它知道哪些原子词已被词表覆盖、不再进兜底通道，
+        同时用它从原文切片里取 surface（BRCA1、TNF-α 的原始写法）。
+
+        atoms 必须是已经小写化、并按连字符摊平的原子词列表。
+        """
+        spans = []
+        i = 0
+        n = len(atoms)
+        while i < n:
+            matched = False
+            cands = self.by_first.get(atoms[i])
+            if cands:
+                for k, term, key in cands:
+                    if i + k <= n and " ".join(atoms[i:i + k]) == key:
+                        spans.append((i, k, term))
+                        i += k
+                        matched = True
+                        break
+            if not matched:
+                i += 1
+        return spans
+
     def match(self, tokens):
         """在一串词里找命中的术语，返回术语列表（全小写，按出现顺序）。
 
@@ -113,30 +139,15 @@ class Vocab:
         词语之间用空格比较、连字符也当空格比较，所以
         'transcription factor'、'IL-6'、'TNF-α' 都能按整串命中。
         """
-        hits = []
         if not tokens:
-            return hits
+            return []
 
         # ['IL-6-induced', 'STAT3'] -> ['il', '6', 'induced', 'stat3']
         atoms = []
         for tok in tokens:
             atoms.extend(a for a in tok.lower().replace("-", " ").split() if a)
 
-        i = 0
-        n = len(atoms)
-        while i < n:
-            matched = False
-            cands = self.by_first.get(atoms[i])
-            if cands:
-                for k, term, key in cands:
-                    if i + k <= n and " ".join(atoms[i:i + k]) == key:
-                        hits.append(term)
-                        i += k
-                        matched = True
-                        break
-            if not matched:
-                i += 1
-        return hits
+        return [term for _start, _count, term in self.iter_matches(atoms)]
 
     # 规格第十章把接口写成 match_terms()，手册写成 match()。
     # 两个名字指向同一实现，谁照着哪份文档写都不会错。
