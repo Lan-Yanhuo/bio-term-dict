@@ -1,0 +1,11 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>smoke · paper_terms</title></head>
+<body>
+  <h1>{{ paper.title }}</h1>
+  <p>共 {{ pagination.total }} 条；未收录 {{ unlisted_count }} 条</p>
+  <table>
+    {% for t in terms %}
+    <tr><td>{{ t.word }}</td><td>{{ t.definition_zh }}</td><td>{{ t.definition_en }}</td><td>{{ t.frequency }}</td></tr>
+    {% endfor %}
+  </table>
+</body></html>

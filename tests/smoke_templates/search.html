@@ -1,0 +1,7 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>smoke · search</title></head>
+<body>
+  <p>关键词：{{ q }}，共 {{ total }} 条</p>
+  {% for term, paper in rows %}<div>{{ term.word }} · {{ paper.title }}</div>{% endfor %}
+  {% if suggestions %}<p>您是不是想找：{% for s in suggestions %}{{ s }} {% endfor %}</p>{% endif %}
+</body></html>

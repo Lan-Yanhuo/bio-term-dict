@@ -34,6 +34,21 @@ except Exception:
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+
+def _temp_dir(prefix):
+    """临时目录。
+
+    默认用 tempfile.mkdtemp；设置 BIOGRAPH_VERIFY_TMP 时改用固定目录并先清空
+    （部分受限环境不允许在 mkdtemp 目录里再建子目录）。
+    """
+    override = os.environ.get("BIOGRAPH_VERIFY_TMP")
+    if override:
+        path = Path(override)
+        shutil.rmtree(path, ignore_errors=True)
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+    return Path(tempfile.mkdtemp(prefix=prefix))
+
 try:
     from flask import Flask
     from models.database import db, Paper, Term, Sentence, Cooccurrence
@@ -175,7 +190,7 @@ class Checker:
 
 
 def run():
-    tmp = Path(tempfile.mkdtemp(prefix="b_verify_"))
+    tmp = _temp_dir("b_verify_")
     c = Checker()
     app = make_app(tmp)
     dict_path = tmp / "stardict.db"
@@ -421,7 +436,7 @@ def run():
 
 def serve():
     """造一篇演示数据并起服务，供人工点页面看效果。"""
-    tmp = Path(tempfile.mkdtemp(prefix="b_serve_"))
+    tmp = _temp_dir("b_serve_")
     app = make_app(tmp)
     write_fake_dict(tmp / "stardict.db")
     write_fake_vocab(tmp / "vocab_mesh.txt")

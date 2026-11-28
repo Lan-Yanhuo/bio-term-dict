@@ -1,0 +1,102 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 3856 >>
+stream
+BT
+/F1 7 Tf
+9 TL
+20 810 Td
+(A synthetic review-style text used as a smoke-test fixture for BioTermGraph.) Tj
+T*
+(It is written in plain English paragraphs so the pipeline can exercise sentence) Tj
+T*
+(splitting, MeSH vocabulary matching, ECDICT lookup and sentence-level cooccurrence.) Tj
+T*
+(DNA methylation is a covalent modification of the genome that is catalyzed by DNA methyltransferase enzymes.) Tj
+T*
+(In most mammalian genomes, DNA methylation occurs mainly at CpG dinucleotides and is associated with gene silencing.) Tj
+T*
+(The promoter region of a gene is often enriched for CpG islands, and DNA methylation of the promoter can block transcription factor binding.) Tj
+T*
+(Transcription factors are proteins that recognize specific DNA sequences and activate or repress gene expression.) Tj
+T*
+(One well studied transcription factor is p53, a tumor suppressor protein that responds to DNA damage and regulates the cell cycle.) Tj
+T*
+(Apoptosis is a form of programmed cell death that removes damaged cells and is tightly regulated by the cell cycle machinery.) Tj
+T*
+(The mitochondria play a central role in apoptosis because they release cytochrome c and other pro-apoptotic factors.) Tj
+T*
+(During apoptosis, caspase enzymes are activated by the mitochondrial pathway and degrade structural proteins.) Tj
+T*
+(Chromatin remodeling is another layer of gene expression control that involves histone modification and DNA methylation.) Tj
+T*
+(Histone acetylation generally marks active chromatin, whereas histone methylation can be associated with either activation or repression.) Tj
+T*
+(In breast cancer, abnormal DNA methylation of the promoter of tumor suppressor genes is frequently observed.) Tj
+T*
+(The breast cancer susceptibility gene BRCA1 encodes a protein that participates in DNA repair and cell cycle checkpoint control.) Tj
+T*
+(BRCA1 mutations increase the risk of breast cancer and alter the response of the cell cycle to DNA damage.) Tj
+T*
+(Loss of BRCA1 function impairs DNA repair and promotes genome instability, which in turn drives tumor progression.) Tj
+T*
+(Signaling pathways such as the PI3K pathway and the MAPK pathway regulate cell proliferation and survival.) Tj
+T*
+(Receptor tyrosine kinases activate downstream signaling cascades through phosphorylation of adaptor proteins.) Tj
+T*
+(Phosphorylation is a reversible post-translational modification that controls the activity of many enzymes and receptors.) Tj
+T*
+(The extracellular signal regulated kinase pathway is activated by growth factors and regulates gene expression.) Tj
+T*
+(Mitochondria also generate reactive oxygen species that can damage DNA and influence apoptosis.) Tj
+T*
+(Reactive oxygen species are produced during oxidative phosphorylation and are detoxified by antioxidant enzymes.) Tj
+T*
+(The phenotype of a cell depends on the combined output of gene expression, chromatin organization and signaling pathway activity.) Tj
+T*
+(Genome wide studies have identified many mutations in genes associated with metabolism, immune response and development.) Tj
+T*
+(A transcription factor can bind enhancer regions and recruit coactivator proteins to the promoter of a target gene.) Tj
+T*
+(Epigenetic marks such as DNA methylation and histone modification provide a memory of gene expression states.) Tj
+T*
+(The interaction between transcription factor binding and DNA methylation determines the accessibility of chromatin.) Tj
+T*
+(In summary, apoptosis, DNA methylation, chromatin remodeling and signaling pathway activity are connected processes.) Tj
+T*
+(References) Tj
+T*
+(1. Smith J, et al. DNA methylation and gene expression. Nature Reviews Genetics. 2021.) Tj
+T*
+(2. Lee K, et al. The role of p53 in apoptosis. Cell Death and Differentiation. 2020.) Tj
+T*
+(3. Brown A, et al. BRCA1 and breast cancer risk. Journal of Clinical Oncology. 2019.) Tj
+T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+4246
+%%EOF

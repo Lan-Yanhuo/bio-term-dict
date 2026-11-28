@@ -1,0 +1,35 @@
+A synthetic review-style text used as a smoke-test fixture for BioTermGraph.
+It is written in plain English paragraphs so the pipeline can exercise sentence
+splitting, MeSH vocabulary matching, ECDICT lookup and sentence-level cooccurrence.
+
+DNA methylation is a covalent modification of the genome that is catalyzed by DNA methyltransferase enzymes.
+In most mammalian genomes, DNA methylation occurs mainly at CpG dinucleotides and is associated with gene silencing.
+The promoter region of a gene is often enriched for CpG islands, and DNA methylation of the promoter can block transcription factor binding.
+Transcription factors are proteins that recognize specific DNA sequences and activate or repress gene expression.
+One well studied transcription factor is p53, a tumor suppressor protein that responds to DNA damage and regulates the cell cycle.
+Apoptosis is a form of programmed cell death that removes damaged cells and is tightly regulated by the cell cycle machinery.
+The mitochondria play a central role in apoptosis because they release cytochrome c and other pro-apoptotic factors.
+During apoptosis, caspase enzymes are activated by the mitochondrial pathway and degrade structural proteins.
+Chromatin remodeling is another layer of gene expression control that involves histone modification and DNA methylation.
+Histone acetylation generally marks active chromatin, whereas histone methylation can be associated with either activation or repression.
+In breast cancer, abnormal DNA methylation of the promoter of tumor suppressor genes is frequently observed.
+The breast cancer susceptibility gene BRCA1 encodes a protein that participates in DNA repair and cell cycle checkpoint control.
+BRCA1 mutations increase the risk of breast cancer and alter the response of the cell cycle to DNA damage.
+Loss of BRCA1 function impairs DNA repair and promotes genome instability, which in turn drives tumor progression.
+Signaling pathways such as the PI3K pathway and the MAPK pathway regulate cell proliferation and survival.
+Receptor tyrosine kinases activate downstream signaling cascades through phosphorylation of adaptor proteins.
+Phosphorylation is a reversible post-translational modification that controls the activity of many enzymes and receptors.
+The extracellular signal regulated kinase pathway is activated by growth factors and regulates gene expression.
+Mitochondria also generate reactive oxygen species that can damage DNA and influence apoptosis.
+Reactive oxygen species are produced during oxidative phosphorylation and are detoxified by antioxidant enzymes.
+The phenotype of a cell depends on the combined output of gene expression, chromatin organization and signaling pathway activity.
+Genome wide studies have identified many mutations in genes associated with metabolism, immune response and development.
+A transcription factor can bind enhancer regions and recruit coactivator proteins to the promoter of a target gene.
+Epigenetic marks such as DNA methylation and histone modification provide a memory of gene expression states.
+The interaction between transcription factor binding and DNA methylation determines the accessibility of chromatin.
+In summary, apoptosis, DNA methylation, chromatin remodeling and signaling pathway activity are connected processes.
+
+References
+1. Smith J, et al. DNA methylation and gene expression. Nature Reviews Genetics. 2021.
+2. Lee K, et al. The role of p53 in apoptosis. Cell Death and Differentiation. 2020.
+3. Brown A, et al. BRCA1 and breast cancer risk. Journal of Clinical Oncology. 2019.
