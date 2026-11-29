@@ -31,6 +31,14 @@ class Config:
     UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
     INSTANCE_FOLDER = os.path.join(BASE_DIR, "instance")
 
+    # ---- HTTPS（默认关闭；BIOGRAPH_HTTPS=1 时启用自签名证书）----
+    # cert/key 默认放在 instance/certs/（git 忽略），用 tools/make_cert.py 生成。
+    HTTPS = os.environ.get("BIOGRAPH_HTTPS", "").strip().lower() in ("1", "true", "yes", "on")
+    SSL_CERT = os.environ.get("BIOGRAPH_SSL_CERT",
+                              os.path.join(INSTANCE_FOLDER, "certs", "cert.pem"))
+    SSL_KEY = os.environ.get("BIOGRAPH_SSL_KEY",
+                             os.path.join(INSTANCE_FOLDER, "certs", "key.pem"))
+
     # ---- 数据库：SQLite 单文件，连接超时 15 秒（规格 §8.1） ----
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "BIOGRAPH_DATABASE_URI",

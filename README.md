@@ -91,6 +91,30 @@ BIOGRAPH_PORT=6567 python app.py # 然后访问 http://127.0.0.1:6567
 
 `BIOGRAPH_HOST` 可改监听地址（默认只监听本机）；`BIOGRAPH_SECRET_KEY`、`BIOGRAPH_DATABASE_URI` 同理。
 
+### 启用 HTTPS（自签名证书）
+
+```bash
+pip install cryptography          # 只在「生成证书」时需要，主程序运行不需要
+python tools/make_cert.py         # 生成 instance/certs/cert.pem 与 key.pem（该目录已被 git 忽略）
+
+$env:BIOGRAPH_HTTPS='1'           # PowerShell（cmd 用 set BIOGRAPH_HTTPS=1）
+$env:BIOGRAPH_PORT='6567'
+python app.py                     # 打开 https://127.0.0.1:6567
+```
+
+- 自签名证书首次访问浏览器会提示「不安全」，点 **高级 → 继续前往** 即可；
+  想彻底消除警告，可把 `instance/certs/cert.pem` 导入「受信任的根证书颁发机构」。
+- 默认证书的 SAN 是 `localhost` 与 `127.0.0.1`。要让局域网内其他设备访问，重新生成时加
+  `--host 192.168.1.10`，并用 `BIOGRAPH_HOST=0.0.0.0` 启动。
+- 证书/私钥默认在 `instance/certs/`；`BIOGRAPH_SSL_CERT` / `BIOGRAPH_SSL_KEY` 可指定其他路径。
+- 不想装 `cryptography` 的话，也可以用系统 openssl 生成（效果相同）：
+
+```bash
+openssl req -x509 -newkey rsa:2048 -sha256 -days 825 -nodes \
+  -keyout instance/certs/key.pem -out instance/certs/cert.pem \
+  -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+```
+
 > **不要安装 `eventlet` / `gevent`**。Flask-SocketIO 在本项目里用 `async_mode="threading"`，
 > 装了 eventlet 反而会因为 monkey patch 在 Windows 上引发难查的崩溃（规格 §3.2 / P19）。
 

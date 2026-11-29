@@ -121,16 +121,34 @@ def main():
     _check_startup_config(app)
     host = app.config.get("HOST", "127.0.0.1")
     port = int(app.config.get("PORT", 5000))
+
+    # HTTPS：BIOGRAPH_HTTPS=1 时用自签名证书启动（证书用 tools/make_cert.py 生成）
+    ssl_context = None
+    scheme = "http"
+    if app.config.get("HTTPS"):
+        cert = app.config.get("SSL_CERT")
+        key = app.config.get("SSL_KEY")
+        if not (os.path.exists(cert) and os.path.exists(key)):
+            raise SystemExit(
+                "已启用 HTTPS（BIOGRAPH_HTTPS=1），但证书文件不存在：\n"
+                f"  cert: {cert}\n  key : {key}\n"
+                "先生成证书：python tools/make_cert.py"
+            )
+        ssl_context = (cert, key)
+        scheme = "https"
+
     if not app.config["DATA_READY"]:
         print("=" * 72)
         print("警告：data/ 下缺少 stardict.db 或 vocab_mesh.txt，上传后处理会失败。")
         print("下载与生成方法见 README.md 第 1 节。")
         print("=" * 72)
-    print(f" * BioTermGraph 监听 http://{host}:{port}")
+    print(f" * BioTermGraph 监听 {scheme}://{host}:{port}")
+    if ssl_context:
+        print(" * 自签名证书：浏览器首次访问需点「继续访问」（高级 → 继续前往）")
     if socketio is None:                   # pragma: no cover
-        app.run(host=host, port=port, debug=False)
+        app.run(host=host, port=port, debug=False, ssl_context=ssl_context)
         return
-    socketio.run(app, host=host, port=port, debug=False,
+    socketio.run(app, host=host, port=port, debug=False, ssl_context=ssl_context,
                  allow_unsafe_werkzeug=True)
 
 
