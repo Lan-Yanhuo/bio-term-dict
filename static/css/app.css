@@ -104,9 +104,12 @@ main { flex: 1 0 auto; }
 .app-progress .progress-bar { background: var(--btg-accent); font-size: 12px; }
 
 /* ---------- 图谱页 ---------- */
+/* iframe 内的 fragment 画布高 100vh（铺满 iframe），这里让 iframe 尽量占满视口，
+   只给面包屑/标题/提示留出固定高度，避免「图只有一小条」的压缩感。 */
 .graph-frame {
   width: 100%;
-  height: 70vh;
+  height: calc(100vh - 250px);
+  min-height: 420px;
   border: 1px solid var(--btg-line);
   border-radius: 12px;
   background: #fff;

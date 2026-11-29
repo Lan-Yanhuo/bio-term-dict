@@ -74,5 +74,5 @@ def fragment(paper_id):
         return Response(cooccurrence.empty_graph_html("本篇论文的术语共现关系过少，无法成图"),
                         mimetype="text/html")
 
-    html = cooccurrence.build_graph_html(paper.id, nodes, edges)
+    html = cooccurrence.build_graph_html(paper.id, nodes, edges, center_id=center_id)
     return Response(html, mimetype="text/html")
