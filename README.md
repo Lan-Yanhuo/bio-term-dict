@@ -81,6 +81,16 @@ python app.py
 
 打开 http://127.0.0.1:5000 。
 
+默认监听 `127.0.0.1:5000`。端口被占用或想换端口时，用环境变量覆盖，例如：
+
+```bash
+set BIOGRAPH_PORT=6567           # Windows cmd
+$env:BIOGRAPH_PORT='6567'        # PowerShell
+BIOGRAPH_PORT=6567 python app.py # 然后访问 http://127.0.0.1:6567
+```
+
+`BIOGRAPH_HOST` 可改监听地址（默认只监听本机）；`BIOGRAPH_SECRET_KEY`、`BIOGRAPH_DATABASE_URI` 同理。
+
 > **不要安装 `eventlet` / `gevent`**。Flask-SocketIO 在本项目里用 `async_mode="threading"`，
 > 装了 eventlet 反而会因为 monkey patch 在 Windows 上引发难查的崩溃（规格 §3.2 / P19）。
 
