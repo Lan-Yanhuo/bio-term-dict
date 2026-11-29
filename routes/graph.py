@@ -65,14 +65,17 @@ def fragment(paper_id):
     """iframe 里加载的整页 HTML。center 是查询参数（可选）。"""
     paper = _load_paper(paper_id)
     center_id = request.args.get("center", type=int)
+    # 图谱随数据库/布局代码变化而变，禁止浏览器缓存，避免刷新后仍是旧图
+    no_store = {"Cache-Control": "no-store, max-age=0"}
+
     if center_id is not None and _center_term(paper_id, center_id) is None:
         return Response(cooccurrence.empty_graph_html("中心词不存在"),
-                        mimetype="text/html")
+                        mimetype="text/html", headers=no_store)
 
     nodes, edges = db_ops.get_graph_data(paper_id, center_term_id=center_id)
     if not edges:
         return Response(cooccurrence.empty_graph_html("本篇论文的术语共现关系过少，无法成图"),
-                        mimetype="text/html")
+                        mimetype="text/html", headers=no_store)
 
     html = cooccurrence.build_graph_html(paper.id, nodes, edges, center_id=center_id)
-    return Response(html, mimetype="text/html")
+    return Response(html, mimetype="text/html", headers=no_store)
