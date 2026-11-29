@@ -21,6 +21,10 @@ class Config:
     DEBUG = False
     JSON_AS_ASCII = False
 
+    # ---- 监听地址 / 端口（默认 127.0.0.1:5000，可用环境变量覆盖）----
+    HOST = os.environ.get("BIOGRAPH_HOST", "127.0.0.1")
+    PORT = int(os.environ.get("BIOGRAPH_PORT", "5000"))
+
     # ---- 路径 ----
     BASE_DIR = BASE_DIR
     DATA_FOLDER = os.path.join(BASE_DIR, "data")

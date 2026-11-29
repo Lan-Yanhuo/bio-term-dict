@@ -119,15 +119,18 @@ def _check_startup_config(app):
 def main():
     app = create_app()
     _check_startup_config(app)
+    host = app.config.get("HOST", "127.0.0.1")
+    port = int(app.config.get("PORT", 5000))
     if not app.config["DATA_READY"]:
         print("=" * 72)
         print("警告：data/ 下缺少 stardict.db 或 vocab_mesh.txt，上传后处理会失败。")
         print("下载与生成方法见 README.md 第 1 节。")
         print("=" * 72)
+    print(f" * BioTermGraph 监听 http://{host}:{port}")
     if socketio is None:                   # pragma: no cover
-        app.run(host="127.0.0.1", port=5000, debug=False)
+        app.run(host=host, port=port, debug=False)
         return
-    socketio.run(app, host="127.0.0.1", port=5000, debug=False,
+    socketio.run(app, host=host, port=port, debug=False,
                  allow_unsafe_werkzeug=True)
 
 
