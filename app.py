@@ -26,10 +26,10 @@ except Exception:                        # pragma: no cover
     socketio = None
 
 
-def create_app(config_object=Config, overrides=None):
+def create_app(cfg=Config, overrides=None):
     """应用工厂。测试可以传 overrides 覆盖数据库路径等配置。"""
     app = Flask(__name__)
-    app.config.from_object(config_object)
+    app.config.from_object(cfg)
     if overrides:
         app.config.update(overrides)
 
@@ -50,8 +50,8 @@ def create_app(config_object=Config, overrides=None):
         # （AttributeError: 'NoneType' object has no attribute 'start_background_task'）。
         app.extensions["socketio"] = socketio
 
-    _register_blueprints(app)
-    _register_error_handlers(app)
+    _add_bps(app)
+    _add_handlers(app)
 
     with app.app_context():
         db.create_all()                    # 四张表，幂等
@@ -65,7 +65,7 @@ def create_app(config_object=Config, overrides=None):
     return app
 
 
-def _register_blueprints(app):
+def _add_bps(app):
     from routes.upload import upload_bp
     from routes.paper import paper_bp
     from routes.graph import graph_bp
@@ -75,7 +75,7 @@ def _register_blueprints(app):
         app.register_blueprint(bp)
 
 
-def _wants_json():
+def _want_json():
     if request.path.startswith("/api/"):
         return True
     if request.path == "/upload" and request.method == "POST":
@@ -86,31 +86,31 @@ def _wants_json():
     )
 
 
-def _register_error_handlers(app):
+def _add_handlers(app):
     @app.errorhandler(404)
     def not_found(_err):
-        if _wants_json():
+        if _want_json():
             return jsonify({"ok": False, "error": "资源不存在"}), 404
         return render_template("error.html", code=404,
                                message="页面不存在，可能已被删除或网址输错"), 404
 
     @app.errorhandler(413)
     def too_large(_err):
-        limit = app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024)
-        if _wants_json():
-            return jsonify({"ok": False, "error": f"文件超过 {limit}MB 上限"}), 413
+        lm = app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024)
+        if _want_json():
+            return jsonify({"ok": False, "error": f"文件超过 {lm}MB 上限"}), 413
         return render_template("error.html", code=413,
-                               message=f"文件超过 {limit}MB 上限"), 413
+                               message=f"文件超过 {lm}MB 上限"), 413
 
     @app.errorhandler(500)
     def server_error(err):                 # pragma: no cover
         app.logger.exception("未捕获异常: %s", err)
-        if _wants_json():
+        if _want_json():
             return jsonify({"ok": False, "error": "服务器内部错误"}), 500
         return render_template("error.html", code=500, message="服务器内部错误"), 500
 
 
-def _check_startup_config(app):
+def _check_cfg(app):
     """启动前把最容易踩的坑提前喊出来。"""
     if app.config.get("DEBUG"):
         app.logger.warning("debug=True：仅限本机开发，提交/演示请用默认配置")
@@ -118,13 +118,13 @@ def _check_startup_config(app):
 
 def main():
     app = create_app()
-    _check_startup_config(app)
+    _check_cfg(app)
     host = app.config.get("HOST", "127.0.0.1")
     port = int(app.config.get("PORT", 5000))
 
     # HTTPS：BIOGRAPH_HTTPS=1 时用自签名证书启动（证书用 tools/make_cert.py 生成）
     ssl_context = None
-    scheme = "http"
+    sch = "http"
     if app.config.get("HTTPS"):
         cert = app.config.get("SSL_CERT")
         key = app.config.get("SSL_KEY")
@@ -135,14 +135,14 @@ def main():
                 "先生成证书：python tools/make_cert.py"
             )
         ssl_context = (cert, key)
-        scheme = "https"
+        sch = "https"
 
     if not app.config["DATA_READY"]:
         print("=" * 72)
         print("警告：data/ 下缺少 stardict.db 或 vocab_mesh.txt，上传后处理会失败。")
         print("下载与生成方法见 README.md 第 1 节。")
         print("=" * 72)
-    print(f" * BioTermGraph 监听 {scheme}://{host}:{port}")
+    print(f" * BioTermGraph 监听 {sch}://{host}:{port}")
     if ssl_context:
         print(" * 自签名证书：浏览器首次访问需点「继续访问」（高级 → 继续前往）")
     if socketio is None:                   # pragma: no cover

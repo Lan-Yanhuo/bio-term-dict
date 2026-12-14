@@ -30,16 +30,16 @@ def _socketio():
     return current_app.extensions.get("socketio")
 
 
-def _allowed_extension(filename):
+def _ok_ext(filename):
     if "." not in (filename or ""):
         return None
-    extension = filename.rsplit(".", 1)[1].lower()
-    if extension not in current_app.config["ALLOWED_EXTENSIONS"]:
+    ext = filename.rsplit(".", 1)[1].lower()
+    if ext not in current_app.config["ALLOWED_EXTENSIONS"]:
         return None
-    return extension
+    return ext
 
 
-def _error(message, status=400):
+def _err(message, status=400):
     return jsonify({"ok": False, "error": message}), status
 
 
@@ -67,33 +67,33 @@ def do_upload():
         category = "未分类"
 
     if not title:
-        return _error("请填写文献标题")
+        return _err("请填写文献标题")
     if len(title) > 100:
-        return _error("标题最多 100 字")
+        return _err("标题最多 100 字")
 
-    upload = request.files.get("file")
-    if upload is None or not upload.filename:
-        return _error("请选择要上传的文件")
-    extension = _allowed_extension(upload.filename)
-    if extension is None:
-        return _error("只支持 .txt 或 .pdf 文件")
+    f = request.files.get("file")
+    if f is None or not f.filename:
+        return _err("请选择要上传的文件")
+    ext = _ok_ext(f.filename)
+    if ext is None:
+        return _err("只支持 .txt 或 .pdf 文件")
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     # §P12：UUID 前缀做磁盘名，同名论文互不覆盖
-    stored_filename = f"{uuid.uuid4().hex}.{extension}"
-    stored_path = os.path.join(app.config["UPLOAD_FOLDER"], stored_filename)
-    upload.save(stored_path)
+    fname = f"{uuid.uuid4().hex}.{ext}"
+    fpath = os.path.join(app.config["UPLOAD_FOLDER"], fname)
+    f.save(fpath)
 
-    if os.path.getsize(stored_path) == 0:
-        os.remove(stored_path)
-        return _error("文件是空的，请重新选择")
+    if os.path.getsize(fpath) == 0:
+        os.remove(fpath)
+        return _err("文件是空的，请重新选择")
 
     # §P13：标题用表单值；source_type 只允许 txt/pdf（db_ops 会再校验一次）
-    paper = db_ops.create_paper(title, stored_filename, extension, category)
+    paper = db_ops.create_paper(title, fname, ext, category)
 
     # §5.6：只有 pending 能被原子占用，防止并发起两条处理线程
     if not db_ops.claim_paper(paper.id):
-        return _error("论文状态异常，请刷新后重试", 409)
+        return _err("论文状态异常，请刷新后重试", 409)
 
     socketio = _socketio()
     if socketio is not None:
@@ -123,9 +123,9 @@ def api_status(paper_id):
     paper = db_ops.get_paper(paper_id)
     if paper is None:
         return jsonify({"ok": False, "error": "论文不存在"}), 404
-    payload = paper.to_dict()
-    payload["ok"] = True
-    return jsonify(payload)
+    data = paper.to_dict()
+    data["ok"] = True
+    return jsonify(data)
 
 
 @upload_bp.route("/api/paper/<int:paper_id>/retry", methods=["POST"])
@@ -133,11 +133,11 @@ def api_retry(paper_id):
     """历史页「重新处理」：failed -> pending -> processing。"""
     paper = db_ops.reset_paper_for_retry(paper_id)
     if paper is None:
-        return _error("只有处理失败的论文可以重新处理", 400)
+        return _err("只有处理失败的论文可以重新处理", 400)
 
     app = current_app._get_current_object()
     if not db_ops.claim_paper(paper_id):
-        return _error("论文状态异常，请刷新后重试", 409)
+        return _err("论文状态异常，请刷新后重试", 409)
 
     socketio = _socketio()
     if socketio is not None:

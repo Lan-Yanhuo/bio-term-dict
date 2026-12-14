@@ -218,22 +218,22 @@ class ExtractionResult:
         return len(self.terms)
 
 
-def _tokenize_with_offsets(sentence):
+def _cut_words(sentence):
     """把句子切成 [(token, start, end)]，保留原始大小写与连字符（surface 展示要用）。"""
     return [(m.group(0), m.start(), m.end()) for m in TOKEN_RE.finditer(sentence)]
 
 
-def _touch(record, sentence_index, sentence_len):
+def _upd_best(rec, si, slen):
     """记录包含该术语的最长句子（§7.6 的上下文句选择要用）。"""
-    if sentence_len > record["best_len"]:
-        record["best_idx"] = sentence_index
-        record["best_len"] = sentence_len
+    if slen > rec["best_len"]:
+        rec["best_idx"] = si
+        rec["best_len"] = slen
 
 
-def _context_sentence(sentences, record):
+def _get_ctx(sentences, rec):
     """首次出现的句子；不足 40 字符时改取包含它的最长句，最长 300 字符。"""
-    first = sentences[record["first_idx"]] if record["first_idx"] < len(sentences) else ""
-    chosen = first if len(first) >= CONTEXT_MIN_CHARS else sentences[record["best_idx"]]
+    first = sentences[rec["first_idx"]] if rec["first_idx"] < len(sentences) else ""
+    chosen = first if len(first) >= CONTEXT_MIN_CHARS else sentences[rec["best_idx"]]
     chosen = chosen or first
     if len(chosen) > CONTEXT_MAX_CHARS:
         chosen = chosen[:CONTEXT_MAX_CHARS].rstrip() + "…"
@@ -243,126 +243,126 @@ def _context_sentence(sentences, record):
 def extract_terms(sentences, progress=None):
     """跑一遍术语识别。progress(done, total) 用于上报阶段进度（§8.2）。"""
     vocab = get_vocab()
-    dictionary = get_dict()
+    dic = get_dict()
 
-    records = {}          # word -> 词汇命中记录
-    raw_candidates = {}   # 未命中词表的原子词 -> 频次/首现信息
-    per_sentence = []     # [(sentence_words, [(atom, surface), ...])]
-    total = len(sentences)
+    recs = {}          # word -> 词汇命中记录
+    unk_words = {}   # 未命中词表的原子词 -> 频次/首现信息
+    sent_info = []     # [(sentence_words, [(atom, surface), ...])]
+    n_all = len(sentences)
 
-    for index, sentence in enumerate(sentences):
-        tokens = _tokenize_with_offsets(sentence)
+    for si, sentence in enumerate(sentences):
+        tokens = _cut_words(sentence)
         atoms = []
-        atom_token = []   # 每个原子词来自哪个 token（surface 取原文切片用）
+        tok_of_atom = []   # 每个原子词来自哪个 token（surface 取原文切片用）
         for token_index, (token, _start, _end) in enumerate(tokens):
             for part in token.lower().replace("-", " ").split():
                 if part:
                     atoms.append(part)
-                    atom_token.append(token_index)
+                    tok_of_atom.append(token_index)
 
-        spans = vocab.iter_matches(atoms)
-        covered = set()
-        sentence_words = set()
+        hits = vocab.iter_matches(atoms)
+        used = set()
+        s_words = set()
 
         # ---- 主路径：词表最长匹配 ----
-        for start, count, term in spans:
-            covered.update(range(start, start + count))
-            first_token = atom_token[start]
-            last_token = atom_token[start + count - 1]
-            surface = sentence[tokens[first_token][1]:tokens[last_token][2]]
-            record = records.get(term)
-            if record is None:
-                record = records[term] = {
+        for start, count, term in hits:
+            used.update(range(start, start + count))
+            t1 = tok_of_atom[start]
+            t2 = tok_of_atom[start + count - 1]
+            surface = sentence[tokens[t1][1]:tokens[t2][2]]
+            rec = recs.get(term)
+            if rec is None:
+                rec = recs[term] = {
                     "word": term, "surface": surface, "frequency": 0,
-                    "first_idx": index, "best_idx": index,
+                    "first_idx": si, "best_idx": si,
                     "best_len": len(sentence), "is_vocab_hit": True,
                 }
-            record["frequency"] += 1
-            _touch(record, index, len(sentence))
-            sentence_words.add(term)
+            rec["frequency"] += 1
+            _upd_best(rec, si, len(sentence))
+            s_words.add(term)
 
         # ---- 辅路径候选：没被词表覆盖的原子词先记下，最后统一筛选 ----
-        candidates = []
+        cands = []
         for atom_index, atom in enumerate(atoms):
-            if atom_index in covered:
+            if atom_index in used:
                 continue
             if len(atom) < FALLBACK_MIN_LEN or atom.isdigit() or atom in STOPWORDS:
                 continue
-            token_index = atom_token[atom_index]
+            token_index = tok_of_atom[atom_index]
             surface = sentence[tokens[token_index][1]:tokens[token_index][2]]
-            record = raw_candidates.get(atom)
-            if record is None:
-                raw_candidates[atom] = record = {
+            rec = unk_words.get(atom)
+            if rec is None:
+                unk_words[atom] = rec = {
                     "surface": surface, "frequency": 0,
-                    "first_idx": index, "best_idx": index, "best_len": len(sentence),
+                    "first_idx": si, "best_idx": si, "best_len": len(sentence),
                 }
-            record["frequency"] += 1
-            _touch(record, index, len(sentence))
-            candidates.append((atom, surface))
+            rec["frequency"] += 1
+            _upd_best(rec, si, len(sentence))
+            cands.append((atom, surface))
 
-        per_sentence.append((sentence_words, candidates))
+        sent_info.append((s_words, cands))
 
-        if progress is not None and (index + 1) % 50 == 0:
-            progress(index + 1, total)
+        if progress is not None and (si + 1) % 50 == 0:
+            progress(si + 1, n_all)
 
-    if progress is not None and total:
-        progress(total, total)
+    if progress is not None and n_all:
+        progress(n_all, n_all)
 
     # ---- 辅路径门槛：非基础词 + 词频≥3，两个条件同时成立（§7.4 第三步） ----
-    accepted = {}
-    for atom, record in raw_candidates.items():
-        if record["frequency"] < FALLBACK_MIN_FREQ:
+    ok_unk = {}
+    for atom, rec in unk_words.items():
+        if rec["frequency"] < FALLBACK_MIN_FREQ:
             continue
-        if dictionary.is_basic_word(atom):        # 中学/四六级基础词，直接丢弃
+        if dic.is_basic_word(atom):        # 中学/四六级基础词，直接丢弃
             continue
-        accepted[atom] = record
+        ok_unk[atom] = rec
 
     # ---- 合并：归并后的词若已在主路径中，只累加词频 ----
-    for atom, record in accepted.items():
+    for atom, rec in ok_unk.items():
         word = normalize_word(atom)
         if not word:
             continue
-        target = records.get(word)
+        target = recs.get(word)
         if target is None:
-            records[word] = {
-                "word": word, "surface": record["surface"],
-                "frequency": record["frequency"],
-                "first_idx": record["first_idx"], "best_idx": record["best_idx"],
-                "best_len": record["best_len"], "is_vocab_hit": False,
+            recs[word] = {
+                "word": word, "surface": rec["surface"],
+                "frequency": rec["frequency"],
+                "first_idx": rec["first_idx"], "best_idx": rec["best_idx"],
+                "best_len": rec["best_len"], "is_vocab_hit": False,
             }
         else:
-            target["frequency"] += record["frequency"]
+            target["frequency"] += rec["frequency"]
             if not target.get("surface"):
-                target["surface"] = record["surface"]
+                target["surface"] = rec["surface"]
 
     # ---- 句子级术语集合（§7.8 用，不重新匹配） ----
-    accepted_words = {}
-    for atom, record in accepted.items():
+    unk2word = {}
+    for atom, rec in ok_unk.items():
         word = normalize_word(atom)
         if word:
-            accepted_words[atom] = word
+            unk2word[atom] = word
 
     sentence_terms = []
-    for sentence_words, candidates in per_sentence:
-        words = set(sentence_words)
-        for atom, _surface in candidates:
-            word = accepted_words.get(atom)
+    for s_words, cands in sent_info:
+        words = set(s_words)
+        for atom, _surface in cands:
+            word = unk2word.get(atom)
             if word:
                 words.add(word)
         sentence_terms.append(words)
 
     # ---- 释义（§7.7）与上下文（§7.6） ----
     terms = []
-    for word, record in records.items():
-        info = dictionary.lookup(word)
+    for word, rec in recs.items():
+        dt = dic.lookup(word)
         terms.append({
             "word": word,
-            "surface": record.get("surface") or word,
-            "definition_zh": info["zh"],
-            "definition_en": info["en"],
-            "frequency": record["frequency"],
-            "context_sentence": _context_sentence(sentences, record),
-            "is_vocab_hit": record["is_vocab_hit"],
+            "surface": rec.get("surface") or word,
+            "definition_zh": dt["zh"],
+            "definition_en": dt["en"],
+            "frequency": rec["frequency"],
+            "context_sentence": _get_ctx(sentences, rec),
+            "is_vocab_hit": rec["is_vocab_hit"],
         })
 
     terms.sort(key=lambda item: (-item["frequency"], item["word"]))

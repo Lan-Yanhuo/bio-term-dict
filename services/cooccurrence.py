@@ -81,7 +81,7 @@ def edge_stats(nodes, edges):
 
 # ---------------------------------------------------------------- 标签尺寸
 
-def _label(node):
+def _short(node):
     """节点标签：太长就截断，完整词放 tooltip（title）里。"""
     word = node.get("word") or str(node.get("id"))
     if len(word) <= MAX_LABEL_CHARS:
@@ -89,44 +89,44 @@ def _label(node):
     return word[: MAX_LABEL_CHARS - 1].rstrip() + "…"
 
 
-def _label_width(node):
+def _name_w(node):
     """粗略估算标签宽度（单位与布局坐标一致，vis 里标签水平放置）。"""
-    return len(_label(node)) * FONT_SIZE * 0.62 + LABEL_PADDING
+    return len(_short(node)) * FONT_SIZE * 0.62 + LABEL_PADDING
 
 
 # ---------------------------------------------------------------- 布局
 
-def _ring_radius(ring, base):
+def _ring_r(ring, base):
     """环半径：一圈标签的总宽度除以 2π，保证相邻标签在弧长上不打架。"""
     if not ring:
         return base
-    total = sum(_label_width(node) + 22 for node in ring)
+    total = sum(_name_w(node) + 22 for node in ring)
     return max(base, total / (2 * math.pi))
 
 
-def _place_ring(ring, radius, phase, positions):
+def _put_ring(ring, r, phase, pos):
     count = len(ring)
     for index, node in enumerate(ring):
         angle = 2 * math.pi * index / count + phase
-        positions[node["id"]] = (radius * math.cos(angle), radius * math.sin(angle))
+        pos[node["id"]] = (r * math.cos(angle), r * math.sin(angle))
 
 
-def _relax_overlaps(positions, nodes_by_id, pinned=(), iterations=80):
+def _fix_overlap(pos, node_map, pinned=(), iterations=80):
     """确定性的标签避让：两个节点的标签框相交时把它们沿连线推开。
 
     只做几十轮、按固定顺序遍历，所以每次渲染结果一致，不会像物理仿真那样抖动。
     """
-    ids = [node_id for node_id in positions if node_id not in pinned]
+    ids = [node_id for node_id in pos if node_id not in pinned]
     for _ in range(iterations):
         moved = False
         for i in range(len(ids)):
             for j in range(i + 1, len(ids)):
                 a, b = ids[i], ids[j]
-                node_a, node_b = nodes_by_id[a], nodes_by_id[b]
-                ax, ay = positions[a]
-                bx, by = positions[b]
+                node_a, node_b = node_map[a], node_map[b]
+                ax, ay = pos[a]
+                bx, by = pos[b]
                 dx, dy = bx - ax, by - ay
-                need_x = (_label_width(node_a) + _label_width(node_b)) / 2
+                need_x = (_name_w(node_a) + _name_w(node_b)) / 2
                 need_y = LINE_HEIGHT
                 if abs(dx) >= need_x or abs(dy) >= need_y:
                     continue
@@ -138,83 +138,83 @@ def _relax_overlaps(positions, nodes_by_id, pinned=(), iterations=80):
                 else:
                     ux, uy = dx / distance, dy / distance
                 amount = gap * 0.5 + 0.5
-                positions[a] = (ax - ux * amount, ay - uy * amount)
-                positions[b] = (bx + ux * amount, by + uy * amount)
+                pos[a] = (ax - ux * amount, ay - uy * amount)
+                pos[b] = (bx + ux * amount, by + uy * amount)
                 moved = True
         if not moved:
             break
-    return positions
+    return pos
 
 
-def _ego_positions(nodes, center_id):
+def _ego_pos(nodes, center_id):
     """自我中心图：中心词 + 一至两个同心圆（按词频排序，高频的在内圈）。"""
-    positions = {center_id: (0.0, 0.0)}
-    neighbors = sorted(
+    pos = {center_id: (0.0, 0.0)}
+    nb = sorted(
         (node for node in nodes if node["id"] != center_id),
         key=lambda node: (-node["frequency"], node["word"]),
     )
-    if not neighbors:
-        return positions
+    if not nb:
+        return pos
 
-    inner = neighbors[:12]
-    outer = neighbors[12:]
-    _place_ring(inner, _ring_radius(inner, 230.0), -math.pi / 2, positions)
+    inner = nb[:12]
+    outer = nb[12:]
+    _put_ring(inner, _ring_r(inner, 230.0), -math.pi / 2, pos)
     if outer:
-        _place_ring(outer, _ring_radius(outer, 460.0), -math.pi / 2 + math.pi / len(outer), positions)
+        _put_ring(outer, _ring_r(outer, 460.0), -math.pi / 2 + math.pi / len(outer), pos)
 
-    nodes_by_id = {node["id"]: node for node in nodes}
-    return _relax_overlaps(positions, nodes_by_id, pinned={center_id})
+    node_map = {node["id"]: node for node in nodes}
+    return _fix_overlap(pos, node_map, pinned={center_id})
 
 
-def _radial_positions(nodes, edges):
+def _radial_pos(nodes, edges):
     """全篇图：按度数/词频排序做径向分环，避免断开的图被甩成散落的小聚落。"""
-    degree = {}
+    deg = {}
     for edge in edges:
-        degree[edge["source"]] = degree.get(edge["source"], 0) + 1
-        degree[edge["target"]] = degree.get(edge["target"], 0) + 1
+        deg[edge["source"]] = deg.get(edge["source"], 0) + 1
+        deg[edge["target"]] = deg.get(edge["target"], 0) + 1
 
-    ordered = sorted(
+    order_ls = sorted(
         nodes,
-        key=lambda node: (-degree.get(node["id"], 0), -node["frequency"], node["word"]),
+        key=lambda node: (-deg.get(node["id"], 0), -node["frequency"], node["word"]),
     )
 
-    positions = {}
-    remaining = list(ordered)
-    ring_index = 0
-    while remaining:
-        capacity = 6 + 6 * ring_index          # 6 / 12 / 18 / 24 ...
-        ring = remaining[:capacity]
-        remaining = remaining[capacity:]
-        radius = _ring_radius(ring, 120.0 + 110.0 * ring_index)
-        _place_ring(ring, radius, -math.pi / 2, positions)
-        ring_index += 1
+    pos = {}
+    rest = list(order_ls)
+    ri = 0
+    while rest:
+        cap = 6 + 6 * ri          # 6 / 12 / 18 / 24 ...
+        ring = rest[:cap]
+        rest = rest[cap:]
+        r = _ring_r(ring, 120.0 + 110.0 * ri)
+        _put_ring(ring, r, -math.pi / 2, pos)
+        ri += 1
 
-    nodes_by_id = {node["id"]: node for node in nodes}
-    return _relax_overlaps(positions, nodes_by_id)
+    node_map = {node["id"]: node for node in nodes}
+    return _fix_overlap(pos, node_map)
 
 
-def _layout_positions(nodes, edges, center_id):
+def _get_pos(nodes, edges, center_id):
     if center_id is not None and any(node["id"] == center_id for node in nodes):
-        return _ego_positions(nodes, center_id)
-    return _radial_positions(nodes, edges)
+        return _ego_pos(nodes, center_id)
+    return _radial_pos(nodes, edges)
 
 
-def _node_sizes(nodes):
+def _dot_size(nodes):
     """圆点大小按出现次数线性映射到 8–30（中心词单独放大，见 _pyvis_html）。"""
-    frequencies = [node["frequency"] for node in nodes] or [0]
-    low, high = min(frequencies), max(frequencies)
-    sizes = {}
+    freqs = [node["frequency"] for node in nodes] or [0]
+    low, high = min(freqs), max(freqs)
+    size_map = {}
     for node in nodes:
         if high > low:
-            sizes[node["id"]] = 8 + 22 * (node["frequency"] - low) / (high - low)
+            size_map[node["id"]] = 8 + 22 * (node["frequency"] - low) / (high - low)
         else:
-            sizes[node["id"]] = 16
-    return sizes
+            size_map[node["id"]] = 16
+    return size_map
 
 
 # ---------------------------------------------------------------- HTML 后处理
 
-_DYNAMIC_STYLE = (
+_PAGE_STYLE = (
     "<style>"
     "html,body{{margin:0;padding:0;height:100%;overflow:hidden;background:#ffffff;"
     "font-family:-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;}}"
@@ -225,7 +225,7 @@ _DYNAMIC_STYLE = (
 )
 
 
-def _strip_external_refs(html):
+def _strip_cdn(html):
     """去掉 pyvis 模板里写死的 jsdelivr CDN（Bootstrap）与空标题占位。"""
     html = re.sub(r'<link[^>]*cdn\.jsdelivr\.net[^>]*?>', "", html)
     html = re.sub(r'<script[^>]*cdn\.jsdelivr\.net[^>]*?>\s*</script>', "", html)
@@ -233,7 +233,7 @@ def _strip_external_refs(html):
     return html
 
 
-def _drill_script(paper_id):
+def _click_js(paper_id):
     """节点点击下钻：整页跳转（window.top），保证面包屑/中心词跟着更新。"""
     return (
         "<script>(function(){"
@@ -248,7 +248,7 @@ def _drill_script(paper_id):
     )
 
 
-def _fit_script():
+def _fit_js():
     """物理仿真关闭后，手动 fit 一次，让图铺满画布。"""
     return (
         "<script>setTimeout(function(){"
@@ -257,9 +257,9 @@ def _fit_script():
     )
 
 
-def _inject_page_fixes(html, height):
+def _add_style(html, height):
     """把样式表插进 <head>（必须包在 <style> 里，否则 CSS 文本会直接显示在页面上）。"""
-    return html.replace("</head>", _DYNAMIC_STYLE.format(height=height) + "</head>")
+    return html.replace("</head>", _PAGE_STYLE.format(height=height) + "</head>")
 
 
 # ---------------------------------------------------------------- 图谱渲染
@@ -273,12 +273,12 @@ def build_graph_html(paper_id, nodes, edges, center_id=None, height="100vh"):
     if not edges:
         return empty_graph_html("该图没有共现边")
     try:
-        return _pyvis_html(paper_id, nodes, edges, center_id, height)
+        return _pyvis_page(paper_id, nodes, edges, center_id, height)
     except Exception:                    # noqa: BLE001 - 渲染失败必须降级而不是 500
-        return _fallback_html(paper_id, nodes, edges, center_id, height)
+        return _fallback_page(paper_id, nodes, edges, center_id, height)
 
 
-def _node_font(is_center=False):
+def _font_style(mid_flag=False):
     """标签字体：白色半透明底 + 深色字，压在连线上也看得清。
 
     注意 pyvis 的 Node 类会强制用 font_color 覆盖节点级 font，
@@ -286,36 +286,36 @@ def _node_font(is_center=False):
     降级模板则直接写在节点 JSON 里。
     """
     return {
-        "size": FONT_SIZE + 1 if is_center else FONT_SIZE,
+        "size": FONT_SIZE + 1 if mid_flag else FONT_SIZE,
         "color": "#1a1a1a",
         "background": "rgba(255,255,255,0.92)",
     }
 
 
-def _pyvis_html(paper_id, nodes, edges, center_id, height):
+def _pyvis_page(paper_id, nodes, edges, center_id, height):
     from pyvis.network import Network
 
     net = Network(height=height, width="100%", bgcolor="#ffffff",
                   font_color="#1a1a1a", directed=False,
                   cdn_resources="in_line", notebook=False)
 
-    positions = _layout_positions(nodes, edges, center_id)
-    sizes = _node_sizes(nodes)
+    pos = _get_pos(nodes, edges, center_id)
+    size_map = _dot_size(nodes)
 
     for node in nodes:
-        x, y = positions.get(node["id"], (0.0, 0.0))
-        is_center = center_id is not None and node["id"] == center_id
+        x, y = pos.get(node["id"], (0.0, 0.0))
+        mid_flag = center_id is not None and node["id"] == center_id
         net.add_node(
             node["id"],
-            label=_label(node),
+            label=_short(node),
             x=float(x), y=float(y), physics=False,
-            size=46 if is_center else round(sizes[node["id"]], 1),
+            size=46 if mid_flag else round(size_map[node["id"]], 1),
             color={
-                "background": CENTER_COLOR if is_center else (
+                "background": CENTER_COLOR if mid_flag else (
                     NODE_COLOR_VOCAB if node["is_vocab_hit"] else NODE_COLOR_FALLBACK),
-                "border": CENTER_COLOR if is_center else NODE_COLOR_VOCAB,
+                "border": CENTER_COLOR if mid_flag else NODE_COLOR_VOCAB,
             },
-            borderWidth=4 if is_center else 2,
+            borderWidth=4 if mid_flag else 2,
             title=f'{node["word"]}｜出现 {node["frequency"]} 次',
         )
     for edge in edges:
@@ -333,16 +333,16 @@ def _pyvis_html(paper_id, nodes, edges, center_id, height):
             "multiselect": False,
         },
         "edges": {"smooth": {"enabled": False}, "color": {"color": EDGE_COLOR}},
-        "nodes": {"borderWidth": 2, "shape": "dot", "font": _node_font()},
+        "nodes": {"borderWidth": 2, "shape": "dot", "font": _font_style()},
     }
 
     html = net.generate_html()
-    html = _strip_external_refs(html)
-    html = _inject_page_fixes(html, height)
-    return html.replace("</body>", _fit_script() + _drill_script(paper_id) + "</body>")
+    html = _strip_cdn(html)
+    html = _add_style(html, height)
+    return html.replace("</body>", _fit_js() + _click_js(paper_id) + "</body>")
 
 
-_FALLBACK_TEMPLATE = """<!DOCTYPE html>
+_PLAIN_TPL = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -381,39 +381,39 @@ _FALLBACK_TEMPLATE = """<!DOCTYPE html>
 """
 
 
-def _fallback_html(paper_id, nodes, edges, center_id, height):
-    positions = _layout_positions(nodes, edges, center_id)
-    sizes = _node_sizes(nodes)
-    vis_nodes = []
+def _fallback_page(paper_id, nodes, edges, center_id, height):
+    pos = _get_pos(nodes, edges, center_id)
+    size_map = _dot_size(nodes)
+    v_nodes = []
     for node in nodes:
-        x, y = positions.get(node["id"], (0.0, 0.0))
-        is_center = center_id is not None and node["id"] == center_id
-        vis_nodes.append({
+        x, y = pos.get(node["id"], (0.0, 0.0))
+        mid_flag = center_id is not None and node["id"] == center_id
+        v_nodes.append({
             "id": node["id"],
-            "label": _label(node),
+            "label": _short(node),
             "x": x,
             "y": y,
-            "value": 46 if is_center else round(sizes[node["id"]], 1),
+            "value": 46 if mid_flag else round(size_map[node["id"]], 1),
             "title": f'{node["word"]}｜出现 {node["frequency"]} 次',
             "color": {
-                "background": CENTER_COLOR if is_center else (
+                "background": CENTER_COLOR if mid_flag else (
                     NODE_COLOR_VOCAB if node["is_vocab_hit"] else NODE_COLOR_FALLBACK),
-                "border": CENTER_COLOR if is_center else NODE_COLOR_VOCAB,
+                "border": CENTER_COLOR if mid_flag else NODE_COLOR_VOCAB,
             },
-            "borderWidth": 4 if is_center else 2,
-            "font": {"size": FONT_SIZE + 1 if is_center else FONT_SIZE,
+            "borderWidth": 4 if mid_flag else 2,
+            "font": {"size": FONT_SIZE + 1 if mid_flag else FONT_SIZE,
                      "color": "#1a1a1a", "background": "rgba(255,255,255,0.92)"},
         })
-    vis_edges = [{"from": edge["source"], "to": edge["target"],
+    v_edges = [{"from": edge["source"], "to": edge["target"],
                   "value": edge["weight"], "title": f'同句出现 {edge["weight"]} 次',
                   "color": {"color": EDGE_COLOR}} for edge in edges]
-    return _FALLBACK_TEMPLATE.format(
+    return _PLAIN_TPL.format(
         height=height,
         paper_id=int(paper_id),
         font_size=FONT_SIZE,
         edge_color=EDGE_COLOR,
-        nodes_json=json.dumps(vis_nodes, ensure_ascii=False),
-        edges_json=json.dumps(vis_edges, ensure_ascii=False),
+        nodes_json=json.dumps(v_nodes, ensure_ascii=False),
+        edges_json=json.dumps(v_edges, ensure_ascii=False),
     )
 
 
